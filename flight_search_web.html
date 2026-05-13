@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyScanner Clone - Flight Search</title>
+    <!-- Bootstrap CSS for a beautiful frontend -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .hero-section { background: linear-gradient(135deg, #003580 0%, #005a8d 100%); color: white; padding: 60px 0; margin-bottom: 30px; }
+        .search-container { background: white; border-radius: 8px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-top: -50px; }
+        .flight-card { background: white; border-radius: 8px; border: 1px solid #e0e0e0; padding: 20px; margin-bottom: 15px; transition: transform 0.2s; }
+        .flight-card:hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .price-tag { color: #003580; font-size: 1.5rem; font-weight: bold; }
+        .airline-logo { font-weight: bold; color: #555; }
+        .footer { margin-top: 50px; padding: 30px 0; background-color: #003580; color: white; text-align: center; }
+    </style>
+</head>
+<body>
+
+<header class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4">Find Your Next Adventure</h1>
+        <p class="lead">Search for the best flight deals across the globe</p>
+    </div>
+</header>
+
+<main class="container">
+    <div class="search-container mb-5">
+        <form id="search-form" class="row g-3">
+            <div class="col-md-3">
+                <label for="origin" class="form-label">From</label>
+                <input type="text" class="form-control" id="origin" placeholder="City or Airport (e.g. JFK)" required>
+            </div>
+            <div class="col-md-3">
+                <label for="destination" class="form-label">To</label>
+                <input type="text" class="form-control" id="destination" placeholder="City or Airport (e.g. LHR)" required>
+            </div>
+            <div class="col-md-3">
+                <label for="departure_date" class="form-label">Date</label>
+                <input type="date" class="form-control" id="departure_date" required>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100 py-2">Search Flights</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="loading" class="text-center d-none">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Searching for best deals...</p>
+    </div>
+
+    <div id="results-section">
+        <h3 id="results-title" class="mb-4 d-none">Search Results</h3>
+        <div id="results-list">
+            <!-- Results will be injected here -->
+             <div class="text-center text-muted py-5">
+                <h4>Welcome to Flight Search</h4>
+                <p>Enter your travel details to see available deals.</p>
+             </div>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2024 Airline Fare Search Researcher Team</p>
+        <p><small>Powered by Amadeus & Kiwi APIs (Integration Ready)</small></p>
+    </div>
+</footer>
+
+<script>
+    document.getElementById('search-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const origin = document.getElementById('origin').value;
+        const destination = document.getElementById('destination').value;
+        const departureDate = document.getElementById('departure_date').value;
+        
+        const resultsList = document.getElementById('results-list');
+        const loading = document.getElementById('loading');
+        const resultsTitle = document.getElementById('results-title');
+        
+        // Show loading state
+        resultsList.innerHTML = '';
+        loading.classList.remove('d-none');
+        resultsTitle.classList.remove('d-none');
+        
+        // Construct API URL (using localhost for local dev/preview)
+        // In a real deployment, this would be the actual server address
+        const apiUrl = `http://localhost:5000/api/search?origin=${origin}&destination=${destination}&departure_date=${departureDate}`;
+        
+        fetch(apiUrl)
+            .then(response => response.json())
+            .then(data => {
+                loading.classList.add('d-none');
+                
+                if (data.status === 'success' && data.data.length > 0) {
+                    data.data.forEach(flight => {
+                        const card = `
+                            <div class="flight-card shadow-sm">
+                                <div class="row align-items-center">
+                                    <div class="col-md-3">
+                                        <div class="airline-logo">${flight.airline}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="row text-center">
+                                            <div class="col-5">
+                                                <div class="h5 mb-0">${flight.origin}</div>
+                                                <div class="text-muted small">${flight.departure_date}</div>
+                                            </div>
+                                            <div class="col-2 text-muted">
+                                                <span>✈️</span>
+                                                <hr class="mt-2 mb-0">
+                                                <small>${flight.duration}</small>
+                                            </div>
+                                            <div class="col-5">
+                                                <div class="h5 mb-0">${flight.destination}</div>
+                                                <div class="text-muted small">Arrival</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 text-end">
+                                        <div class="price-tag mb-2">${flight.currency} $${flight.price}</div>
+                                        <button class="btn btn-outline-primary btn-sm">Select Flight</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        resultsList.innerHTML += card;
+                    });
+                } else {
+                    resultsList.innerHTML = `
+                        <div class="alert alert-info">
+                            No exact matches found for your search. Here are some general tips: 
+                            Check common hubs like JFK, LHR, or CDG.
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                loading.classList.add('d-none');
+                console.error('Error:', error);
+                resultsList.innerHTML = `
+                    <div class="alert alert-danger">
+                        Failed to connect to the search server. Please ensure flight_api_server.py is running.
+                    </div>
+                `;
+            });
+    });
+</script>
+
+</body>
+</html>
